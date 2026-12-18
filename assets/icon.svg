@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#7c3aed"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">F</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Lime circle split by a black lightning bolt</title>
+  <rect id="background" width="1024" height="1024" fill="#000000"/>
+  <g id="mark" fill="#E8FA0C">
+    <path id="lower-right" d="M704 207.47414 A360 360 0 0 1 374 844.49962 L320 872 L748 452 H546 Z"/>
+    <path id="upper-left" d="M320 816.52586 A360 360 0 0 1 650 179.50038 L704 152 L276 572 H478 Z"/>
+  </g>
 </svg>
