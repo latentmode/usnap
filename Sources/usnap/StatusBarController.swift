@@ -11,6 +11,8 @@ final class StatusBarController: NSObject {
     var onOpenClipboard: (() -> Void)?
     var onOpenFile: (() -> Void)?
     var onOpenDroppedImage: ((URL) -> Void)?
+    var onOpenOnboarding: (() -> Void)?
+    var onCheckForUpdates: (() -> Void)?
     var onOpenPreferences: (() -> Void)?
     var onQuit: (() -> Void)?
 
@@ -106,6 +108,14 @@ final class StatusBarController: NSObject {
 
         menu.addItem(.separator())
 
+        let setupItem = NSMenuItem(title: "Permissions & Setup…", action: #selector(handleOnboarding), keyEquivalent: "")
+        setupItem.target = self
+        menu.addItem(setupItem)
+
+        let updateItem = NSMenuItem(title: "Check for Updates…", action: #selector(handleCheckForUpdates), keyEquivalent: "")
+        updateItem.target = self
+        menu.addItem(updateItem)
+
         let prefsItem = NSMenuItem(title: "Settings…", action: #selector(handlePreferences), keyEquivalent: ",")
         prefsItem.keyEquivalentModifierMask = [.command]
         prefsItem.target = self
@@ -127,6 +137,8 @@ final class StatusBarController: NSObject {
     @objc private func handleCaptureFullscreen() { onCaptureFullscreen?() }
     @objc private func handleOpenClipboard() { onOpenClipboard?() }
     @objc private func handleOpenFile() { onOpenFile?() }
+    @objc private func handleOnboarding() { onOpenOnboarding?() }
+    @objc private func handleCheckForUpdates() { onCheckForUpdates?() }
     @objc private func handlePreferences() { onOpenPreferences?() }
     @objc private func handleQuit() { onQuit?() }
 }

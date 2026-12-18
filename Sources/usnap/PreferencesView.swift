@@ -21,7 +21,13 @@ struct PreferencesView: View {
                         .foregroundColor(.secondary)
                 }
                 Spacer()
-                Text("v1.0.0")
+                Button("Check for Updates") {
+                    UpdateService.shared.checkForUpdates(userInitiated: true)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Text("v\(UpdateService.shared.currentVersion)")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundColor(.secondary)
                     .padding(.horizontal, 8)
@@ -124,7 +130,7 @@ struct PreferencesView: View {
 }
 
 /// Exact Flash.svg vector mark (neon lime #E8FA0C split circle on pure black #000000)
-private struct UsnapBrandIcon: View {
+struct UsnapBrandIcon: View {
     var body: some View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)

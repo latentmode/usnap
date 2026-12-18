@@ -37,6 +37,7 @@ final class AnnotationCanvasView: NSView, NSTextViewDelegate {
     private let baseImageLayer = CALayer()
     private let annotationOverlayView = AnnotationVectorOverlayView()
     private var lastLoadedImageID: ObjectIdentifier? = nil
+    private var didSetupGPULayers = false
 
     private static let checkerboardColor: NSColor = {
         let tileSize: CGFloat = 16
@@ -113,8 +114,16 @@ final class AnnotationCanvasView: NSView, NSTextViewDelegate {
             .store(in: &cancellables)
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        setupGPULayers()
+        syncBaseImageLayerIfNeeded()
+        layoutGPULayers()
+    }
+
     private func setupGPULayers() {
-        guard let root = layer else { return }
+        guard !didSetupGPULayers, let root = layer else { return }
+        didSetupGPULayers = true
         root.isGeometryFlipped = true
 
         // 1. Hardware radial studio backdrop
@@ -152,7 +161,10 @@ final class AnnotationCanvasView: NSView, NSTextViewDelegate {
         cardClipLayer.addSublayer(checkerboardLayer)
 
         // 5. GPU-textured base screenshot
+        // Note: on a flipped NSView (isFlipped = true), CALayer.contents renders CGImage right-side-up
+        // when contentsScale matches display scale and sublayer inherits flipped coordinate geometry cleanly.
         baseImageLayer.contentsGravity = .resize
+        baseImageLayer.contentsScale = NSScreen.main?.backingScaleFactor ?? 2.0
         baseImageLayer.magnificationFilter = .trilinear
         baseImageLayer.minificationFilter = .trilinear
         baseImageLayer.actions = ["bounds": NSNull(), "position": NSNull(), "contents": NSNull()]

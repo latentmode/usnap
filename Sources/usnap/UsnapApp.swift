@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let hotKeyManager = HotKeyManager()
     private var editorWindows: [EditorWindowController] = []
     private var preferencesWindow: NSWindow?
+    private var onboardingWindow: NSWindow?
+
+    private static let didCompleteOnboardingKey = "usnap.didCompleteOnboarding"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         EditorDocument.cleanupDragTempFiles()
@@ -30,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusBarController.onOpenClipboard = { [weak self] in self?.openFromClipboard() }
         statusBarController.onOpenFile = { [weak self] in self?.openImageFilePanel() }
         statusBarController.onOpenDroppedImage = { [weak self] url in self?.openImageURL(url) }
+        statusBarController.onOpenOnboarding = { [weak self] in self?.showOnboarding() }
+        statusBarController.onCheckForUpdates = { UpdateService.shared.checkForUpdates(userInitiated: true) }
         statusBarController.onOpenPreferences = { [weak self] in self?.showPreferences() }
         statusBarController.onQuit = { NSApp.terminate(nil) }
 
@@ -56,13 +61,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         #endif
 
-        // Support launching from CLI with image paths: `open -a FastSnap shot.png` or `FastSnap shot.png`
+        // Support launching from CLI with image paths: `open -a usnap shot.png` or `usnap shot.png`
         let cliPaths = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }
         for path in cliPaths {
             let url = URL(fileURLWithPath: path)
             if FileManager.default.fileExists(atPath: url.path) {
                 openImageURL(url)
             }
+        }
+
+        // Show compact onboarding on first launch or if Screen Recording permission is missing
+        if cliPaths.isEmpty {
+            let completed = UserDefaults.standard.bool(forKey: Self.didCompleteOnboardingKey)
+            let hasPermission = CGPreflightScreenCaptureAccess()
+            if !completed || !hasPermission {
+                showOnboarding()
+            }
+            UpdateService.shared.checkSilentlyIfDue()
         }
     }
 
@@ -90,15 +105,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Actions
 
     @objc func triggerCaptureArea() {
+        if !CGPreflightScreenCaptureAccess() {
+            showOnboarding()
+            return
+        }
         CaptureService.shared.captureArea { [weak self] doc in
-            guard let doc else { return }
+            guard let doc else {
+                if !CGPreflightScreenCaptureAccess() {
+                    self?.showOnboarding()
+                }
+                return
+            }
             self?.openEditor(for: doc)
         }
     }
 
     @objc func triggerCaptureFullscreen() {
+        if !CGPreflightScreenCaptureAccess() {
+            showOnboarding()
+            return
+        }
         CaptureService.shared.captureFullscreen { [weak self] doc in
-            guard let doc else { return }
+            guard let doc else {
+                if !CGPreflightScreenCaptureAccess() {
+                    self?.showOnboarding()
+                }
+                return
+            }
             self?.openEditor(for: doc)
         }
     }
@@ -189,10 +222,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         win.makeKeyAndOrderFront(nil)
     }
 
+    @objc func showOnboarding() {
+        NSApp.activate(ignoringOtherApps: true)
+        if let win = onboardingWindow {
+            win.makeKeyAndOrderFront(nil)
+            return
+        }
+        let win = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 390),
+            styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        win.title = "Welcome to usnap"
+        win.titlebarAppearsTransparent = true
+        win.titleVisibility = .hidden
+        win.appearance = NSAppearance(named: .darkAqua)
+        win.isMovableByWindowBackground = true
+        win.isReleasedWhenClosed = false
+        win.delegate = self
+
+        let root = OnboardingView(
+            onTakeFirstShot: { [weak self] in
+                UserDefaults.standard.set(true, forKey: Self.didCompleteOnboardingKey)
+                self?.onboardingWindow?.close()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    if CGPreflightScreenCaptureAccess() {
+                        self?.triggerCaptureArea()
+                    } else {
+                        _ = CGRequestScreenCaptureAccess()
+                        self?.showOnboarding()
+                    }
+                }
+            },
+            onDone: { [weak self] in
+                UserDefaults.standard.set(true, forKey: Self.didCompleteOnboardingKey)
+                self?.onboardingWindow?.close()
+            }
+        )
+        let hosting = NSHostingView(rootView: root)
+        hosting.safeAreaRegions = []
+        win.contentView = hosting
+        win.center()
+        onboardingWindow = win
+        win.makeKeyAndOrderFront(nil)
+    }
+
     func windowWillClose(_ notification: Notification) {
-        if let win = notification.object as? NSWindow, win === preferencesWindow {
-            win.contentView = nil
-            preferencesWindow = nil
+        if let win = notification.object as? NSWindow {
+            if win === preferencesWindow {
+                win.contentView = nil
+                preferencesWindow = nil
+            } else if win === onboardingWindow {
+                win.contentView = nil
+                onboardingWindow = nil
+            }
         }
     }
 
@@ -322,11 +406,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.captureWindow(win, to: outDir.appendingPathComponent("usnap-crop-mode.png"))
                 win.close()
 
-                // Third capture: Preferences window
+                // Third capture: Preferences window + Onboarding window
                 self.showPreferences()
+                self.showOnboarding()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                     if let prefsWin = self.preferencesWindow {
                         self.captureWindow(prefsWin, to: outDir.appendingPathComponent("usnap-settings.png"))
+                    }
+                    if let onboardWin = self.onboardingWindow {
+                        self.captureWindow(onboardWin, to: outDir.appendingPathComponent("usnap-onboarding.png"))
                     }
                     NSApp.terminate(nil)
                 }

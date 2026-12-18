@@ -103,10 +103,10 @@ struct EditorView: View {
             HStack(spacing: 6) {
                 TextField("Filename", text: $document.fileName)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white.opacity(0.94))
                     .multilineTextAlignment(.center)
-                    .frame(minWidth: 150, maxWidth: 300)
+                    .frame(minWidth: 205, maxWidth: 320)
 
                 Button {
                     if document.isAutoFit {
@@ -557,6 +557,7 @@ private struct NativeGlassActionButton: View {
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .help(tooltip)
             } else {
@@ -566,6 +567,7 @@ private struct NativeGlassActionButton: View {
                         .padding(.horizontal, 4)
                 }
                 .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .help(tooltip)
             }

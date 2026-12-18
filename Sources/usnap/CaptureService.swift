@@ -78,6 +78,11 @@ final class CaptureService {
                     completion(nil)
                     return
                 }
+                // Guard against macOS returning a 100% transparent PNG when Screen Recording was denied
+                if Self.isCompletelyTransparent(doc.baseImage) {
+                    completion(nil)
+                    return
+                }
                 doc.fileName = AppSettings.defaultFileName(appName: appName)
                 completion(doc)
             }
@@ -145,5 +150,33 @@ final class CaptureService {
             pixelScale: scale,
             fileName: AppSettings.defaultFileName(appName: "Clipboard")
         )
+    }
+
+    /// Samples a tiny 8×8 downscale to detect 100% transparent captures caused by missing Screen Recording permission.
+    private static func isCompletelyTransparent(_ cgImage: CGImage) -> Bool {
+        let alphaInfo = cgImage.alphaInfo
+        guard alphaInfo != .none && alphaInfo != .noneSkipFirst && alphaInfo != .noneSkipLast else {
+            return false
+        }
+        let sampleSize = 8
+        var pixels = [UInt8](repeating: 0, count: sampleSize * sampleSize * 4)
+        let cs = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: &pixels,
+            width: sampleSize,
+            height: sampleSize,
+            bitsPerComponent: 8,
+            bytesPerRow: sampleSize * 4,
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return false
+        }
+        ctx.interpolationQuality = .low
+        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: sampleSize, height: sampleSize))
+        for i in stride(from: 3, to: pixels.count, by: 4) {
+            if pixels[i] > 0 { return false }
+        }
+        return true
     }
 }
