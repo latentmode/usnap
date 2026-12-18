@@ -93,14 +93,14 @@ struct EditorView: View {
                     onNewCapture()
                 }
             }
-            .padding(.horizontal, 5)
+            .padding(.horizontal, 4)
             .frame(height: 34)
             .modifier(LiquidGlassCapsule(tint: nil))
 
             Spacer(minLength: 6)
 
             // Center glass capsule: Filename + Zoom + Format
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 TextField("Filename", text: $document.fileName)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12, weight: .medium))
@@ -117,11 +117,12 @@ struct EditorView: View {
                     }
                 } label: {
                     Text(document.isAutoFit ? "Fit" : "\(Int(round(document.zoomScale * 100)))%")
-                        .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.78))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.white.opacity(hoveredTopID == "zoom" ? 0.16 : 0.08)))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.84))
+                        .padding(.horizontal, 9)
+                        .frame(height: 24)
+                        .background(Capsule().fill(Color.white.opacity(hoveredTopID == "zoom" ? 0.17 : 0.09)))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .onHover { hoveredTopID = $0 ? "zoom" : (hoveredTopID == "zoom" ? nil : hoveredTopID) }
@@ -133,9 +134,10 @@ struct EditorView: View {
                     Text(document.exportFormat.label)
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundColor(.white.opacity(0.92))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(Color.white.opacity(hoveredTopID == "fmt" ? 0.18 : 0.11)))
+                        .padding(.horizontal, 9)
+                        .frame(height: 24)
+                        .background(Capsule().fill(Color.white.opacity(hoveredTopID == "fmt" ? 0.19 : 0.11)))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .onHover { hoveredTopID = $0 ? "fmt" : (hoveredTopID == "fmt" ? nil : hoveredTopID) }
@@ -202,7 +204,7 @@ struct EditorView: View {
             Image(systemName: systemName)
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundColor(disabled ? .white.opacity(0.28) : .white.opacity(isHovered ? 1.0 : 0.90))
-                .frame(width: 28, height: 26)
+                .frame(width: 26, height: 26)
                 .background(Circle().fill(Color.white.opacity(isHovered ? 0.14 : 0)))
                 .contentShape(Circle())
         }
@@ -539,7 +541,16 @@ struct EditorView: View {
     }
 }
 
-// MARK: - Native macOS Action Button (.buttonStyle(.glass) / .glassProminent on macOS 26+)
+// MARK: - Native macOS Liquid Glass Capsule Action Button (unified 34pt capsule across Save, Copy & toolbar pills)
+
+private struct LiquidGlassPressButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
 
 private struct NativeGlassActionButton: View {
     let title: String
@@ -549,45 +560,21 @@ private struct NativeGlassActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        if #available(macOS 26.0, *), !UsnapRuntime.isSnapshotCapture {
-            if prominent {
-                Button(action: action) {
-                    Label(title, systemImage: systemImage)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .padding(.horizontal, 4)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .help(tooltip)
-            } else {
-                Button(action: action) {
-                    Label(title, systemImage: systemImage)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .padding(.horizontal, 4)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .help(tooltip)
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
             }
-        } else {
-            Button(action: action) {
-                HStack(spacing: 5) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 11.5, weight: .semibold))
-                    Text(title)
-                        .font(.system(size: 12.5, weight: .semibold))
-                }
-                .foregroundColor(.white)
-                .padding(.horizontal, 13)
-                .frame(height: 34)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
+            .foregroundColor(.white)
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .contentShape(Capsule())
             .modifier(LiquidGlassCapsule(tint: prominent ? Color.accentColor : nil, interactive: true))
-            .help(tooltip)
         }
+        .buttonStyle(LiquidGlassPressButtonStyle())
+        .help(tooltip)
     }
 }
 

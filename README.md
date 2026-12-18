@@ -10,7 +10,7 @@ Ultra-lightweight native macOS screenshot & annotation app — built in Swift, A
 brew install --cask latentmode/tap/usnap
 ```
 
-Or download the latest Apple-notarized macOS DMG (`usnap-1.0.2-arm64.dmg`) from [GitHub Releases](https://github.com/latentmode/usnap/releases).
+Or download the latest Apple-notarized macOS DMG (`usnap-1.0.3-arm64.dmg`) from [GitHub Releases](https://github.com/latentmode/usnap/releases).
 
 ## Features
 
