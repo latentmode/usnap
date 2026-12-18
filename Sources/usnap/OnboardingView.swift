@@ -12,7 +12,7 @@ struct OnboardingView: View {
     private let brandLime = Color(red: 232.0 / 255.0, green: 250.0 / 255.0, blue: 12.0 / 255.0)
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             // Header
             VStack(spacing: 10) {
                 UsnapBrandIcon()
@@ -27,7 +27,7 @@ struct OnboardingView: View {
                         .foregroundColor(.secondary)
                 }
             }
-            .padding(.top, 26)
+            .padding(.top, 28)
 
             // Step 1: Screen Recording Permission Card
             VStack(alignment: .leading, spacing: 11) {
@@ -115,8 +115,6 @@ struct OnboardingView: View {
                     .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
             )
 
-            Spacer(minLength: 2)
-
             // Footer Actions
             HStack {
                 Button("Done") {
@@ -135,10 +133,12 @@ struct OnboardingView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
             }
-            .padding(.bottom, 16)
+            .padding(.top, 4)
         }
         .padding(.horizontal, 20)
-        .frame(width: 420, height: didRequestOnce && !hasScreenPermission ? 430 : 390)
+        .padding(.bottom, 20)
+        .frame(width: 420)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.ultraThinMaterial)
         .preferredColorScheme(.dark)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

@@ -262,7 +262,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         let hosting = NSHostingView(rootView: root)
         hosting.safeAreaRegions = []
+        hosting.sizingOptions = [.intrinsicContentSize]
         win.contentView = hosting
+        win.setContentSize(hosting.fittingSize)
         win.center()
         onboardingWindow = win
         win.makeKeyAndOrderFront(nil)
