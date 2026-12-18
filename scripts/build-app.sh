@@ -195,7 +195,7 @@ else
 fi
 codesign --verify --deep --strict "$APP_BUNDLE"
 
-# Optional notarization when USNAP_NOTARY_PROFILE is set
+# Optional notarization of .app when USNAP_NOTARY_PROFILE is set
 if [[ -n "${USNAP_NOTARY_PROFILE:-}" ]]; then
   echo "==> Notarizing $APP_BUNDLE with profile $USNAP_NOTARY_PROFILE..."
   NOTARY_ZIP="$BUILD_DIR/notary-upload.zip"
@@ -206,8 +206,35 @@ if [[ -n "${USNAP_NOTARY_PROFILE:-}" ]]; then
   rm -f "$NOTARY_ZIP"
 fi
 
-# Package distributable zip archive when --release-zip is passed
+# Package signed LZFSE (ULFO) DMG or zip when requested
 for arg in "$@"; do
+  if [[ "$arg" == "--release-dmg" ]]; then
+    DMG_PATH="$BUILD_DIR/${APP_NAME}-${VERSION}-arm64.dmg"
+    DMG_STAGE="$BUILD_DIR/dmg_stage"
+    rm -rf "$DMG_PATH" "$DMG_STAGE"
+    mkdir -p "$DMG_STAGE"
+    ditto "$APP_BUNDLE" "$DMG_STAGE/$APP_NAME.app"
+    ln -s /Applications "$DMG_STAGE/Applications"
+    echo "==> Creating ULFO DMG: $DMG_PATH..."
+    hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -ov -format ULFO "$DMG_PATH" >/dev/null
+    rm -rf "$DMG_STAGE"
+
+    if [[ -n "$IDENTITY" ]]; then
+      echo "==> Signing DMG with Developer ID ($IDENTITY)..."
+      codesign --force --sign "$IDENTITY" --timestamp --identifier "${BUNDLE_ID}.dmg" "$DMG_PATH"
+      codesign --verify --verbose=2 "$DMG_PATH"
+    fi
+
+    if [[ -n "${USNAP_NOTARY_PROFILE:-}" ]]; then
+      echo "==> Notarizing DMG with profile $USNAP_NOTARY_PROFILE..."
+      xcrun notarytool submit "$DMG_PATH" --keychain-profile "$USNAP_NOTARY_PROFILE" --wait --timeout 20m
+      xcrun stapler staple "$DMG_PATH"
+    fi
+
+    SHA="$(shasum -a 256 "$DMG_PATH" | awk '{print $1}')"
+    echo "==> Release DMG: $DMG_PATH ($(ls -lh "$DMG_PATH" | awk '{print $5}'))"
+    echo "    SHA256: $SHA"
+  fi
   if [[ "$arg" == "--release-zip" ]]; then
     ZIP_PATH="$BUILD_DIR/${APP_NAME}-${VERSION}-arm64.zip"
     rm -f "$ZIP_PATH"
